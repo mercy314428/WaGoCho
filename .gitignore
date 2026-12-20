@@ -1,0 +1,14 @@
+# Personal databases, caches, raw downloads, and build artifacts
+vocab.db
+vocab.db-shm
+vocab.db-wal
+seed_vocab.db
+data_raw/
+tts_cache/
+dist/
+build/
+*.spec
+__pycache__/
+*.pyc
+.pytest_cache/
+.env

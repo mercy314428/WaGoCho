@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#3b5bfd" />
+  <title>和語帳 — JLPT N5-N1 FSRS 背單詞系統</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-logo">和</span>
+      <div>
+        <div class="brand-title">和語帳</div>
+        <div class="brand-sub">N5–N1 · FSRS · 學校語法 · 音便 · 故事串記</div>
+      </div>
+    </div>
+    <nav class="nav-tabs" id="nav-tabs">
+      <button class="nav-btn active" data-tab="study">背單詞</button>
+      <button class="nav-btn" data-tab="stories">故事串記</button>
+      <button class="nav-btn" data-tab="vocab">詞庫瀏覽</button>
+      <button class="nav-btn" data-tab="stats">統計進度</button>
+      <button class="nav-btn" data-tab="settings">設定</button>
+    </nav>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="theme-toggle" title="切換深淺色模式">🌓</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: STUDY -->
+    <section id="tab-study" class="tab-panel active">
+      <div class="study-status-bar">
+        <div class="pill-group">
+          <span class="pill pill-due">待複習：<strong id="stat-due">0</strong></span>
+          <span class="pill pill-new">今日剩餘新詞：<strong id="stat-new-rem">0</strong></span>
+          <span class="pill pill-done">今日已學新詞：<strong id="stat-new-done">0</strong></span>
+        </div>
+        <div class="pill-group">
+          <label class="toggle-chip">
+            <input type="checkbox" id="toggle-furigana" checked />
+            <span>顯示假名 (F)</span>
+          </label>
+          <button class="btn btn-sm btn-ghost" id="btn-reload-queue">重新載入佇列</button>
+        </div>
+      </div>
+
+      <div id="study-empty" class="empty-state hidden">
+        <div class="empty-emoji">🎉</div>
+        <h2>今日佇列已全部完成！</h2>
+        <p>您已完成目前設定等級的所有到期複習與今日新詞。</p>
+        <div class="empty-actions">
+          <button class="btn btn-primary" onclick="switchTab('stories')">去讀一篇故事串記</button>
+          <button class="btn btn-ghost" onclick="switchTab('settings')">調整每日新詞上限或開啟 N4–N1</button>
+        </div>
+      </div>
+
+      <div id="flashcard" class="flashcard hidden">
+        <div class="card-header">
+          <div class="card-badges">
+            <span class="badge badge-jlpt" id="card-jlpt">N5</span>
+            <span class="badge badge-pos" id="card-pos">動詞</span>
+            <span class="badge badge-onbin hidden" id="card-onbin-badge"></span>
+          </div>
+          <div class="card-tools">
+            <button class="icon-btn" id="btn-play-word" title="朗讀單字 (R)">🔊</button>
+            <button class="icon-btn" id="btn-star-word" title="星標收藏">☆</button>
+            <button class="btn btn-sm btn-ghost" id="btn-master-word" title="標記為已完全掌握（不再排程）">已掌握</button>
+          </div>
+        </div>
+
+        <div class="card-front">
+          <div class="word-display" id="card-word">食べる</div>
+          <div class="reading-display" id="card-reading">たべる</div>
+          <div class="pitch-box" id="card-pitch-box"></div>
+        </div>
+
+        <div id="card-reveal-wrap" class="reveal-wrap">
+          <button class="btn btn-primary btn-lg" id="btn-flip">顯示解析與活用（Space）</button>
+        </div>
+
+        <div id="card-back" class="card-back hidden">
+          <div class="section-block">
+            <div class="section-title">中文 / 釋義</div>
+            <div class="meaning-text" id="card-meaning"></div>
+          </div>
+
+          <div class="section-block" id="card-examples-block">
+            <div class="section-title">例句</div>
+            <div id="card-examples" class="examples-list"></div>
+          </div>
+
+          <div class="section-block" id="card-grammar-block">
+            <div class="section-title">
+              學校語法六大活用與音便
+              <span class="grammar-type-tag" id="card-grammar-type"></span>
+            </div>
+            <div id="card-onbin-note" class="onbin-note hidden"></div>
+            <div class="table-wrap">
+              <table class="grammar-table" id="card-grammar-table">
+                <thead>
+                  <tr>
+                    <th>活用形</th>
+                    <th>變化（漢字 / 假名）</th>
+                    <th>讀音</th>
+                    <th>常見接續</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="section-block">
+            <div class="section-title-row">
+              <span class="section-title">邪修記憶法 & 筆記</span>
+              <div class="btn-row">
+                <button class="btn btn-sm btn-ghost" id="btn-gen-mnemonic">✨ 生成記憶法</button>
+                <button class="btn btn-sm btn-ghost" id="btn-edit-mnemonic">✏️ 編輯</button>
+              </div>
+            </div>
+            <div id="card-mnemonic-view" class="mnemonic-box"></div>
+            <div id="card-mnemonic-edit" class="mnemonic-edit hidden">
+              <textarea id="input-mnemonic" rows="3" placeholder="寫下你的諧音梗、漢字拆解或記憶口訣..."></textarea>
+              <textarea id="input-notes" rows="2" placeholder="其他筆記..."></textarea>
+              <div class="btn-row">
+                <button class="btn btn-sm btn-primary" id="btn-save-mnemonic">儲存</button>
+                <button class="btn btn-sm btn-ghost" id="btn-cancel-mnemonic">取消</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="rating-bar" id="rating-bar">
+            <button class="rate-btn rate-1" data-rating="1">
+              <span class="rate-key">1</span>
+              <span class="rate-name">重來</span>
+              <span class="rate-int" id="int-1">-</span>
+            </button>
+            <button class="rate-btn rate-2" data-rating="2">
+              <span class="rate-key">2</span>
+              <span class="rate-name">困難</span>
+              <span class="rate-int" id="int-2">-</span>
+            </button>
+            <button class="rate-btn rate-3" data-rating="3">
+              <span class="rate-key">3</span>
+              <span class="rate-name">通過</span>
+              <span class="rate-int" id="int-3">-</span>
+            </button>
+            <button class="rate-btn rate-4" data-rating="4">
+              <span class="rate-key">4</span>
+              <span class="rate-name">簡單</span>
+              <span class="rate-int" id="int-4">-</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: STORIES -->
+    <section id="tab-stories" class="tab-panel">
+      <div class="panel-header">
+        <div>
+          <h2>數詞串聯小故事</h2>
+          <p class="muted">把多個單字串進同一個情境，點擊故事中任何 N5–N1 單字即可即時查詞與加入複習。</p>
+        </div>
+        <div class="story-controls">
+          <select id="story-mode" class="select">
+            <option value="new">依目前等級挑詞串故事</option>
+            <option value="lapsed">針對高頻錯題串故事</option>
+            <option value="starred">針對星標收藏詞串故事</option>
+          </select>
+          <select id="story-level" class="select">
+            <option value="5">N5 範圍</option>
+            <option value="4">N4–N5 範圍</option>
+            <option value="3">N3–N5 範圍</option>
+            <option value="2">N2–N5 範圍</option>
+            <option value="1">N1–N5 全範圍</option>
+          </select>
+          <button class="btn btn-primary" id="btn-gen-story">✨ 生成新故事</button>
+        </div>
+      </div>
+      <div id="stories-list" class="stories-list"></div>
+    </section>
+
+    <!-- TAB 3: DICTIONARY -->
+    <section id="tab-vocab" class="tab-panel">
+      <div class="panel-header">
+        <h2>N5–N1 全詞庫瀏覽</h2>
+        <div class="filter-bar">
+          <input type="text" id="search-q" class="input" placeholder="搜尋單字、假名或釋義..." />
+          <select id="filter-level" class="select">
+            <option value="">全部等級 (N5–N1)</option>
+            <option value="5">N5</option>
+            <option value="4">N4</option>
+            <option value="3">N3</option>
+            <option value="2">N2</option>
+            <option value="1">N1</option>
+          </select>
+          <select id="filter-pos" class="select">
+            <option value="">全部詞性 / 音便</option>
+            <option value="v5">五段動詞（全部）</option>
+            <option value="onbin_sokuon">促音便（う・つ・る・行く）</option>
+            <option value="onbin_hatsu">撥音便（ぬ・ぶ・む）</option>
+            <option value="onbin_i">イ音便（く・ぐ）</option>
+            <option value="v1">一段動詞</option>
+            <option value="vk">カ變動詞</option>
+            <option value="vs">サ變動詞</option>
+            <option value="adj-i">い形容詞</option>
+            <option value="adj-na">な形容詞</option>
+            <option value="n">名詞</option>
+          </select>
+          <select id="filter-status" class="select">
+            <option value="all">全部狀態</option>
+            <option value="new">未學習</option>
+            <option value="learning">學習中</option>
+            <option value="mastered">已掌握</option>
+            <option value="starred">星標收藏</option>
+            <option value="lapsed">曾答錯</option>
+          </select>
+        </div>
+      </div>
+      <div id="vocab-total" class="muted mb-2"></div>
+      <div id="vocab-grid" class="vocab-grid"></div>
+      <div class="pagination" id="vocab-pagination"></div>
+    </section>
+
+    <!-- TAB 4: STATS -->
+    <section id="tab-stats" class="tab-panel">
+      <h2>學習統計與進度</h2>
+      <div class="stats-cards">
+        <div class="stat-box">
+          <div class="stat-label">連續學習天數</div>
+          <div class="stat-value" id="stats-streak">0 天</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">今日複習次數</div>
+          <div class="stat-value" id="stats-today">0</div>
+        </div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-title">各等級掌握進度（N5 → N1）</div>
+        <div id="stats-levels" class="levels-progress"></div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-title">近 7 日複習量</div>
+        <div id="stats-chart" class="bar-chart"></div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-title">高頻錯題榜</div>
+        <div id="stats-lapsed" class="lapsed-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: SETTINGS -->
+    <section id="tab-settings" class="tab-panel">
+      <h2>系統與學習設定</h2>
+      <form id="settings-form" class="settings-form">
+        <div class="form-group">
+          <label>開放學習的 JLPT 等級（建議從 N5 開始逐步勾選）</label>
+          <div class="checkbox-row" id="settings-levels">
+            <label><input type="checkbox" value="5" /> N5</label>
+            <label><input type="checkbox" value="4" /> N4</label>
+            <label><input type="checkbox" value="3" /> N3</label>
+            <label><input type="checkbox" value="2" /> N2</label>
+            <label><input type="checkbox" value="1" /> N1</label>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="set-daily-limit">每日新詞上限</label>
+            <input type="number" id="set-daily-limit" class="input" min="1" max="200" value="20" />
+          </div>
+          <div class="form-group">
+            <label for="set-retention">FSRS 目標記憶保留率 (0.70–0.97)</label>
+            <input type="number" id="set-retention" class="input" step="0.01" min="0.7" max="0.97" value="0.9" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label class="toggle-chip">
+            <input type="checkbox" id="set-auto-audio" />
+            <span>顯示新卡時自動朗讀</span>
+          </label>
+        </div>
+
+        <hr class="divider" />
+        <h3>AI 生成設定（選填，未設定時使用內建離線規則）</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="set-llm-provider">LLM 服務商</label>
+            <select id="set-llm-provider" class="select">
+              <option value="none">不使用（內建離線規則）</option>
+              <option value="gemini">Google Gemini</option>
+              <option value="openai">OpenAI / 相容 API</option>
+              <option value="ollama">本地 Ollama</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="set-llm-model">模型名稱（可留空用預設）</label>
+            <input type="text" id="set-llm-model" class="input" placeholder="如 gemini-2.5-flash / gpt-4o-mini" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="set-llm-key">API Key</label>
+            <input type="password" id="set-llm-key" class="input" placeholder="僅存於本機 SQLite" />
+          </div>
+          <div class="form-group">
+            <label for="set-llm-url">自訂 Base URL（Ollama 或代理用）</label>
+            <input type="text" id="set-llm-url" class="input" placeholder="如 http://localhost:11434" />
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button type="submit" class="btn btn-primary">儲存設定</button>
+          <button type="button" id="btn-test-llm" class="btn btn-ghost">🔌 測試 API 連線</button>
+          <a href="/api/export" download="jp_vocab_backup.json" class="btn btn-ghost">匯出學習備份 (JSON)</a>
+        </div>
+        <div id="settings-saved-msg" class="saved-msg hidden">已儲存設定 ✓</div>
+        <div id="llm-test-msg" class="muted hidden"></div>
+      </form>
+
+      <div class="section-block" style="margin-top:1.25rem;">
+        <div class="section-title">📱 手機區網連線（同一 Wi-Fi 免安裝直接使用）</div>
+        <p class="muted" style="margin:0 0 0.5rem;">只要電腦端保持開啟，用同一 Wi-Fi 下的手機瀏覽器打開下方網址即可背單字：</p>
+        <div id="mobile-url-box" style="font-weight:700;font-size:1.05rem;word-break:break-all;">載入中...</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: VOCAB DETAIL (used by Story click-to-lookup & Dictionary) -->
+  <div id="vocab-modal" class="modal hidden">
+    <div class="modal-backdrop" onclick="closeModal()"></div>
+    <div class="modal-content">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
